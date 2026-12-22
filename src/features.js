@@ -18,6 +18,7 @@ async function lockServer(g){
  for(const c of channels.values())if(c&&[ChannelType.GuildText,ChannelType.GuildAnnouncement].includes(c.type))await c.permissionOverwrites.edit(g.roles.everyone,{SendMessages:false},{reason:"Crystal anti-raid lockdown"}).catch(()=>null);
 }
 function install(client){
+ client.once(Events.ClientReady,async c=>{for(const g of c.guilds.cache.values())await stats(g);});
  client.on(Events.GuildMemberAdd,async m=>{
   const s=settings(m.guild.id),now=Date.now(),a=(joins.get(m.guild.id)||[]).filter(t=>now-t<s.raid_window*1000);a.push(now);joins.set(m.guild.id,a);
   if(s.raid_protection&&a.length>=s.raid_threshold){joins.set(m.guild.id,[]);if(s.raid_lockdown)await lockServer(m.guild);const l=s.log_channel_id&&await m.guild.channels.fetch(s.log_channel_id).catch(()=>null);if(isText(l))await l.send({embeds:[E("Anti-raid triggered",a.length+" joins detected within "+s.raid_window+" seconds. "+(s.raid_lockdown?"Text channels have been locked for @everyone.":"Please review recent joins."),0xED4245)]}).catch(()=>null);}
