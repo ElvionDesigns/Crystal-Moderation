@@ -26,11 +26,62 @@ async function hierarchy(i,m,p){
 async function record(i,a,u,r){const id=addCase(i.guildId,u.id,i.user.id,a,r);await log(i.guild,a,u,i.user,r,id);return id;}
 client.once(Events.ClientReady,c=>console.log("Crystal Moderation online as "+c.user.tag));
 client.on(Events.GuildCreate,async g=>{settings(g.id);const owner=await g.fetchOwner().catch(()=>null);if(owner)owner.send({embeds:[E("Thanks for adding Crystal Moderation","Run /modlog to configure your log channel and /automod to enable protection.")] }).catch(()=>null);});
+client.on(Events.GuildMemberAdd,async member=>{
+ const cfg=settings(member.guild.id);
+ if(cfg.autorole_id){
+  const role=await member.guild.roles.fetch(cfg.autorole_id).catch(()=>null);
+  const me=member.guild.members.me;
+  if(role&&me?.permissions.has(PermissionFlagsBits.ManageRoles)&&role.position<me.roles.highest.position)
+   await member.roles.add(role,"Crystal Moderation automatic join role").catch(err=>console.error("Autorole failed:",err.message));
+ }
+ if(cfg.welcome_channel_id){
+  const channel=await member.guild.channels.fetch(cfg.welcome_channel_id).catch(()=>null);
+  if(channel?.isTextBased()){
+   const template=cfg.welcome_message||"Welcome {user} to **{server}**! You are member #{memberCount}.";
+   const message=template.replaceAll("{user}",member.toString()).replaceAll("{server}",member.guild.name).replaceAll("{memberCount}",String(member.guild.memberCount));
+   await channel.send({embeds:[E("Welcome!",message,0x57F287)],allowedMentions:{users:[member.id]}}).catch(()=>null);
+  }
+ }
+});
+client.on(Events.GuildMemberRemove,async member=>{
+ const cfg=settings(member.guild.id);
+ if(!cfg.leave_channel_id)return;
+ const channel=await member.guild.channels.fetch(cfg.leave_channel_id).catch(()=>null);
+ if(!channel?.isTextBased())return;
+ const template=cfg.leave_message||"**{user}** has left **{server}**. We now have {memberCount} members.";
+ const message=template.replaceAll("{user}",member.user.tag).replaceAll("{server}",member.guild.name).replaceAll("{memberCount}",String(member.guild.memberCount));
+ await channel.send({embeds:[E("Member left",message,0xED4245)],allowedMentions:{parse:[]}}).catch(()=>null);
+});
 client.on(Events.InteractionCreate,async i=>{
  if(!i.isChatInputCommand()||!i.guild)return;
  const n=i.commandName,reason=i.options.getString("reason")||"No reason provided";
  try{
   if(n==="ping")return send(i,"Pong! "+client.ws.ping+"ms");
+  if(n==="setup"){
+   if(!allowed(i,PermissionFlagsBits.Administrator))return send(i,"Administrator permission required.");
+   settings(i.guildId);
+   const welcome=i.options.getChannel("welcome_channel");
+   const leave=i.options.getChannel("leave_channel");
+   const welcomeText=i.options.getString("welcome_message");
+   const leaveText=i.options.getString("leave_message");
+   q.setup.run(welcome?.id??null,leave?.id??null,welcomeText,leaveText,i.guildId);
+   const current=settings(i.guildId);
+   return send(i,"**Crystal Moderation setup saved.**\nWelcome channel: "+(current.welcome_channel_id?"<#"+current.welcome_channel_id+">":"Not configured")+"\nLeave channel: "+(current.leave_channel_id?"<#"+current.leave_channel_id+">":"Not configured")+"\nAuto role: "+(current.autorole_id?"<@&"+current.autorole_id+">":"Not configured")+"\nLog channel: "+(current.log_channel_id?"<#"+current.log_channel_id+">":"Not configured")+"\n\nUse /autorole role to configure automatic roles. Use /modlog to set moderation logs.");
+  }
+  if(n==="autorole"){
+   if(!allowed(i,PermissionFlagsBits.Administrator))return send(i,"Administrator permission required.");
+   const role=i.options.getRole("role");
+   const me=i.guild.members.me;
+   if(role){
+    if(role.id===i.guild.id||role.managed)return send(i,"That role cannot be assigned automatically.");
+    if(role.position>=me.roles.highest.position)return send(i,"Move my bot role above the autorole before configuring it.");
+    if(!me.permissions.has(PermissionFlagsBits.ManageRoles))return send(i,"I need the Manage Roles permission.");
+    q.autorole.run(role.id,i.guildId);
+    return send(i,"Automatic role saved: <@&"+role.id+">. New members will receive it when they join.");
+   }
+   q.autorole.run(null,i.guildId);
+   return send(i,"Automatic role has been disabled.");
+  }
   if(n==="modlog"){if(!allowed(i,PermissionFlagsBits.Administrator))return send(i,"Administrator permission required.");const c=i.options.getChannel("channel");q.log.run(c.id,i.guildId);return send(i,"Moderation logs will be sent to "+c+".");}
   if(n==="automod"){if(!allowed(i,PermissionFlagsBits.Administrator))return send(i,"Administrator permission required.");const a=i.options.getBoolean("enabled"),l=i.options.getBoolean("anti_link"),s=i.options.getBoolean("anti_spam");q.automod.run(+a,+l,+s,i.guildId);return send(i,"AutoMod settings saved. Overall: **"+(a?"On":"Off")+"** • Anti-link: **"+(l?"On":"Off")+"** • Anti-spam: **"+(s?"On":"Off")+"**");}
   if(["ban","kick","timeout","untimeout","warn","warnings","clearwarnings","case"].includes(n)){
