@@ -42,7 +42,8 @@ function install(client){
      const old=q.ticketOpen.get(i.guildId,i.user.id);if(old)return reply(i,"You already have an open ticket: <#"+old.channel_id+">");
      const cat=await i.guild.channels.fetch(s.ticket_category_id).catch(()=>null);if(!cat)return reply(i,"Ticket category missing. Ask an administrator to rerun /ticket-setup.");
      await i.deferReply({ephemeral:true});
-     const staffOverwrites=i.guild.roles.cache.filter(r=>r.permissions.has(PermissionFlagsBits.ManageChannels)||r.permissions.has(PermissionFlagsBits.Administrator)).map(r=>({id:r.id,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory]}));\n     const ch=await i.guild.channels.create({name:"ticket-"+i.user.username.toLowerCase().replace(/[^a-z0-9-]/g,"").slice(0,16),type:ChannelType.GuildText,parent:cat.id,permissionOverwrites:[{id:i.guild.roles.everyone.id,deny:[PermissionFlagsBits.ViewChannel]},{id:i.user.id,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory,PermissionFlagsBits.AttachFiles]},{id:i.client.user.id,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory,PermissionFlagsBits.ManageChannels]},...staffOverwrites]});
+     const staffOverwrites=i.guild.roles.cache.filter(r=>r.permissions.has(PermissionFlagsBits.ManageChannels)||r.permissions.has(PermissionFlagsBits.Administrator)).map(r=>({id:r.id,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory]}));
+     const ch=await i.guild.channels.create({name:"ticket-"+i.user.username.toLowerCase().replace(/[^a-z0-9-]/g,"").slice(0,16),type:ChannelType.GuildText,parent:cat.id,permissionOverwrites:[{id:i.guild.roles.everyone.id,deny:[PermissionFlagsBits.ViewChannel]},{id:i.user.id,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory,PermissionFlagsBits.AttachFiles]},{id:i.client.user.id,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory,PermissionFlagsBits.ManageChannels]},...staffOverwrites]});
      q.ticketCreate.run(i.guildId,ch.id,i.user.id,Date.now());
      const row=new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("crystal_ticket_close").setLabel("Close ticket").setStyle(ButtonStyle.Danger));
      await ch.send({content:"Hello <@"+i.user.id+">. Describe your issue and a staff member will help.",components:[row]});return i.editReply({content:"Ticket created: "+ch});
@@ -82,6 +83,8 @@ function install(client){
     const logs=await i.guild.channels.create({name:"mod-logs",type:ChannelType.GuildText,parent:cat.id,permissionOverwrites:[{id:i.guild.roles.everyone.id,deny:[PermissionFlagsBits.ViewChannel]}]});
     const staff=await i.guild.roles.create({name:"Crystal Staff",color:0x5865F2,reason:"Crystal Moderation starter setup"});
     const verified=await i.guild.roles.create({name:"Verified",color:0x57F287,reason:"Crystal Moderation starter setup"});
+    await general.permissionOverwrites.edit(i.guild.roles.everyone,{ViewChannel:false});
+    await general.permissionOverwrites.edit(verified,{ViewChannel:true,SendMessages:true,ReadMessageHistory:true});
     q.log.run(logs.id,i.guildId);q.setup.run(welcome.id,null,null,null,i.guildId);
     await rules.send({embeds:[E("Server rules","1. Be respectful.\n2. No spam or malicious links.\n3. Follow Discord Terms of Service.\n4. Respect staff instructions.")]});
     await welcome.send({embeds:[E("Welcome","Welcome! Read #rules and complete verification to access the server.")]});
