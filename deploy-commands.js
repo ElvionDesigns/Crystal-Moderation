@@ -4,6 +4,15 @@ if(!process.env.DISCORD_TOKEN||!process.env.CLIENT_ID)throw new Error("Set DISCO
 const C=PermissionFlagsBits;
 const commands=[
 new SlashCommandBuilder().setName("ping").setDescription("Check bot latency"),
+new SlashCommandBuilder().setName("setup").setDescription("Configure welcome and leave messages for this server")
+ .addChannelOption(o=>o.setName("welcome_channel").setDescription("Channel for new member welcomes").addChannelTypes(ChannelType.GuildText))
+ .addChannelOption(o=>o.setName("leave_channel").setDescription("Channel for member leave messages").addChannelTypes(ChannelType.GuildText))
+ .addStringOption(o=>o.setName("welcome_message").setDescription("Use {user}, {server}, {memberCount}").setMaxLength(1000))
+ .addStringOption(o=>o.setName("leave_message").setDescription("Use {user}, {server}, {memberCount}").setMaxLength(1000))
+ .setDefaultMemberPermissions(C.Administrator),
+new SlashCommandBuilder().setName("autorole").setDescription("Set or disable the automatic join role")
+ .addRoleOption(o=>o.setName("role").setDescription("Role to give new members; omit to disable")) 
+ .setDefaultMemberPermissions(C.Administrator),
 new SlashCommandBuilder().setName("ban").setDescription("Ban a member").addUserOption(o=>o.setName("member").setDescription("Member").setRequired(true)).addStringOption(o=>o.setName("reason").setDescription("Reason").setMaxLength(500)).addIntegerOption(o=>o.setName("delete_days").setDescription("Recent message days to delete (0-7)").setMinValue(0).setMaxValue(7)),
 new SlashCommandBuilder().setName("kick").setDescription("Kick a member").addUserOption(o=>o.setName("member").setDescription("Member").setRequired(true)).addStringOption(o=>o.setName("reason").setDescription("Reason").setMaxLength(500)),
 new SlashCommandBuilder().setName("timeout").setDescription("Timeout a member").addUserOption(o=>o.setName("member").setDescription("Member").setRequired(true)).addIntegerOption(o=>o.setName("minutes").setDescription("Duration in minutes (1-40320)").setRequired(true).setMinValue(1).setMaxValue(40320)).addStringOption(o=>o.setName("reason").setDescription("Reason").setMaxLength(500)),
