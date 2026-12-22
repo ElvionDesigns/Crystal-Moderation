@@ -12,11 +12,13 @@ async function log(g,action,target,moderator,reason,id){
  const ch=await g.channels.fetch(s.log_channel_id).catch(()=>null); if(!ch?.isTextBased())return;
  await ch.send({embeds:[E("Case #"+id+" • "+action,"**Member:** "+target.tag+" ("+target.id+")\n**Moderator:** <@"+moderator.id+">\n**Reason:** "+reason)]}).catch(()=>null);
 }
-function hierarchy(i,m,p){
+async function hierarchy(i,m,p){
  const bot=i.guild.members.me;
+ const actor=await i.guild.members.fetch(i.user.id).catch(()=>null);
+ if(!actor)return "I could not verify your server membership.";
  if(m.id===i.guild.ownerId)return "The server owner cannot be moderated.";
  if(m.id===i.user.id)return "You cannot moderate yourself.";
- if(i.user.id!==i.guild.ownerId&&m.roles.highest.position>=i.member.roles.highest.position)return "Your highest role must be above the target's highest role.";
+ if(i.user.id!==i.guild.ownerId&&m.roles.highest.position>=actor.roles.highest.position)return "Your highest role must be above the target's highest role.";
  if(m.roles.highest.position>=bot.roles.highest.position)return "My highest role must be above the target's highest role.";
  if(!bot.permissions.has(p))return "I am missing the required bot permission.";
  return null;
@@ -41,7 +43,7 @@ client.on(Events.InteractionCreate,async i=>{
    if(n==="warn"){const why=i.options.getString("reason",true);q.warn.run(i.guildId,u.id,i.user.id,why,Date.now());const id=await record(i,"WARN",u,why);u.send({embeds:[E("You received a warning","Server: **"+i.guild.name+"**\nReason: "+why+"\nCase #"+id,0xF1C40F)]}).catch(()=>null);return send(i,"⚠️ "+u.tag+" has been warned. Case #"+id+".");}
    if(!m)return send(i,"That member is not in this server.");
    const p=n==="ban"?PermissionFlagsBits.BanMembers:n==="kick"?PermissionFlagsBits.KickMembers:PermissionFlagsBits.ModerateMembers;
-   const problem=hierarchy(i,m,p);if(problem)return send(i,problem);
+   const problem=await hierarchy(i,m,p);if(problem)return send(i,problem);
    if(n==="ban"){const days=i.options.getInteger("delete_days")||0;await m.ban({reason:"Moderator: "+i.user.tag+" | "+reason,deleteMessageSeconds:days*86400});}
    if(n==="kick")await m.kick("Moderator: "+i.user.tag+" | "+reason);
    if(n==="timeout")await m.timeout(i.options.getInteger("minutes",true)*60000,"Moderator: "+i.user.tag+" | "+reason);
