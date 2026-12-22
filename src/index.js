@@ -5,6 +5,7 @@ if(!process.env.DISCORD_TOKEN) throw new Error("DISCORD_TOKEN missing");
 const client=new Client({intents:[GatewayIntentBits.Guilds,GatewayIntentBits.GuildMembers,GatewayIntentBits.GuildMessages,GatewayIntentBits.MessageContent]});
 const spam=new Map();
 const E=(title,description,color=0x5865F2)=>new EmbedBuilder().setColor(color).setTitle(title).setDescription(description).setTimestamp().setFooter({text:"Crystal Moderation • Crystal Designs"});
+require("./features").install(client);
 const allowed=(i,p)=>i.memberPermissions?.has(p);
 async function send(i,content){return i.reply({content,ephemeral:true}).catch(()=>null);}
 async function log(g,action,target,moderator,reason,id){
