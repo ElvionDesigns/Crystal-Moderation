@@ -51,7 +51,7 @@ function install(client){
      const t=q.ticketByChannel.get(i.channelId,i.guildId);if(!t)return reply(i,"This is not an active ticket.");
      const staff=i.memberPermissions?.has(PermissionFlagsBits.ManageChannels)||admin(i);if(t.user_id!==i.user.id&&!staff)return reply(i,"Only the ticket creator or staff can close this ticket.");
      q.ticketClose.run(i.channelId,i.guildId);const s=settings(i.guildId),l=s.ticket_log_channel_id&&await i.guild.channels.fetch(s.ticket_log_channel_id).catch(()=>null);
-     if(isText(l))await l.send({embeds:[E("Ticket closed","Channel: #"+i.channel.name+"\nCreated by: <@"+t.user_id+">\nClosed by: <@"+i.user.id+>")]}).catch(()=>null);
+     if(isText(l))await l.send({embeds:[E("Ticket closed","Channel: #"+i.channel.name+"\nCreated by: <@"+t.user_id+">\nClosed by: <@"+i.user.id+">")]}).catch(()=>null);
      await reply(i,"Ticket closed. Channel will be deleted shortly.");setTimeout(()=>i.channel.delete("Ticket closed").catch(()=>null),5000);return;
     }
     if(id.startsWith("cr_role_")){
