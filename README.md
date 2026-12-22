@@ -25,7 +25,7 @@ Premium multi-server Discord moderation bot by **Crystal Designs**.
 7. Run `npm run deploy` to register slash commands.
 8. Run `npm start`.
 
-## First-time server setup
+## Required bot permissions\nInvite with: View Channels, Send Messages, Embed Links, Read Message History, Manage Messages, Manage Channels, Kick Members, Ban Members, Moderate Members, and Manage Roles (only if you add role-management features later). Keep the bot role above the members it needs to moderate.\n\n## First-time server setup
 - Run `/modlog channel:#your-log-channel`.
 - Run `/automod enabled:true anti_link:true anti_spam:true` to enable both protections.
 - Place the bot's role above members it should moderate.
